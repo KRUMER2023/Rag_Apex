@@ -1,0 +1,10 @@
+# Obsidian files and folders
+docs/.obsidian/
+docs/.smtcmp_json_db/
+docs/Whiteboard.md
+
+# Local Documemtation
+docs/Plan Board.canvas
+
+# Environment variables
+.env

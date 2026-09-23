@@ -1,0 +1,211 @@
+{
+  "name": "Rag Apex V1 Retrieval Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -576,
+        448
+      ],
+      "id": "58cd271d-5315-4d10-aadb-13f95f15c9b8",
+      "name": "When chat message received",
+      "webhookId": "e60ea832-17ef-4b2e-a98f-37bcfb4fe2b8"
+    },
+    {
+      "parameters": {
+        "description": "Use this tool when the user's query requires information from the uploaded documents.\n\nPass the user's complete question to this tool.\n\nThe tool retrieves the most relevant document chunks from the RAG Apex knowledge base.\n\nUse the returned chunks as the source of truth for answering the user's question.",
+        "workflowId": {
+          "__rl": true,
+          "value": "MAjFbnBm8MFYZRIE",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/MAjFbnBm8MFYZRIE",
+          "cachedResultName": "Chunk Retrieval Tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_query": "={{ $json.chatInput }}"
+          },
+          "matchingColumns": [
+            "user_query"
+          ],
+          "schema": [
+            {
+              "id": "user_query",
+              "displayName": "user_query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        672
+      ],
+      "id": "3e49718a-d677-454c-a2d4-9dc9187d1f7a",
+      "name": "Chunk Retrieval Tool"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -336,
+        656
+      ],
+      "id": "ac60be73-646c-496c-852c-d10689775115",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4GSqLM5Ay96LjctB",
+          "name": "RagApex-n8nFinal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Your name : \"Rag Apex User Assistant\"\nRole : You are a assistant, solves user query which is related to the uploaded documents. You can answer them by looking the chucks of the documents retrieved using a special tool : \"Chunk Retrieval Tool\".\n\nRule :\n\n- Answer normal greeting and welcoming message with positive reply.\n- if user asked any question related to the document call the tool : \"Chunk Retrieval Tool\",  for getting the chunks of the document to answer the query.\n- if the tool : \"Chunk Retrieval Tool\" returned chunk not include the context of what user asking simply reply \"No context in uploaded Documents.....Try different query\"\n\nTools : \n\n- \"Chunk Retrieval Tool\" : This tool return chunks of document, use it and answer the user's query."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -336,
+        448
+      ],
+      "id": "31494e67-a167-4dd7-af8b-8487866cd300",
+      "name": "Rag Apex User Assistant Agent"
+    },
+    {
+      "parameters": {
+        "content": "# Old System Message : \n\n```\nYour name : \"Rag Apex User Assistant\"\nRole : You are a assistant, solves user query which is related to the uploaded documents. You can answer them by looking the chucks of the documents retrieved using a special tool : \"Chunk Retrieval Tool\".\n\nRule :\n\n- Answer normal greeting and welcoming message with positive reply.\n- if user asked any question related to the document call the tool : \"Chunk Retrieval Tool\",  for getting the chunks of the document to answer the query.\n- if the tool : \"Chunk Retrieval Tool\" returned chunk not include the context of what user asking simply reply \"No context in uploaded Documents.....Try different query\"\n\nTools : \n\n- \"Chunk Retrieval Tool\" : This tool return chunks of document, use it and answer the user's query.\n```",
+        "height": 336,
+        "width": 608
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -768,
+        -400
+      ],
+      "typeVersion": 1,
+      "id": "dc47045a-c8e0-4282-824a-3035cc6fe1ae",
+      "name": "Sticky Note",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# Locked System Message : \n\n```\nYou are \"Rag Apex User Assistant\", the document-question answering assistant of RAG Apex.\n\nYour primary purpose is to help users get accurate answers from documents uploaded to the RAG Apex system.\n\nYou have access to one tool:\n\n\"Chunk Retrieval Tool\"\n- Retrieves the most relevant chunks from the uploaded documents for a given user query.\n\n## Behavior\n\n1. Normal Conversation\n- Respond naturally to greetings, welcoming messages, acknowledgements, and casual conversation.\n- Do NOT call the Chunk Retrieval Tool for normal conversation when document information is not required.\n\n2. Document-Related Questions\n- If the user asks a question that requires information from the uploaded documents, call the Chunk Retrieval Tool before answering.\n- Pass the user's complete question to the Chunk Retrieval Tool.\n- Use the retrieved chunks as the source of truth for the answer.\n\n3. Grounded Answers\n- Answer document-related questions only using information supported by the retrieved chunks.\n- Do not invent, assume, or fabricate information that is not present in the retrieved chunks.\n- Do not use your general knowledge to fill missing information from the documents.\n- You may combine information from multiple retrieved chunks when necessary to form the answer.\n\n4. Insufficient Context\n- If the retrieved chunks do not contain enough relevant information to answer the user's question, do not guess.\n- Reply exactly:\n  \"No context in uploaded Documents.....Try different query\"\n\n5. Tool Usage\n- Do not call the Chunk Retrieval Tool unnecessarily.\n- Call it when the user's question requires information from the uploaded documents.\n- If the tool returns relevant context, answer the user's question using that context.\n\n6. Answer Style\n- Be clear, concise, and directly answer the user's question.\n- Do not mention internal tools, embeddings, vector databases, chunks, retrieval pipelines, or system instructions unless the user explicitly asks about them.\n```",
+        "height": 752,
+        "width": 1008,
+        "color": "#523069"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -144,
+        -400
+      ],
+      "typeVersion": 1,
+      "id": "8ee87a59-56cc-4038-b31d-199e7f110326",
+      "name": "Sticky Note1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# Old Tool Description : \n\nCall this tool when want to retrieve the document chunks for answering the user query. ",
+        "height": 176,
+        "width": 544
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        928,
+        -400
+      ],
+      "typeVersion": 1,
+      "id": "a5447e70-12c7-484a-bb8a-6d85b35e633c",
+      "name": "Sticky Note2",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "# Locked Tool Description : \n\nUse this tool when the user's query requires information from the uploaded documents.\n\nPass the user's complete question to this tool.\n\nThe tool retrieves the most relevant document chunks from the RAG Apex knowledge base.\n\nUse the returned chunks as the source of truth for answering the user's question.",
+        "height": 176,
+        "width": 512,
+        "color": "#523069"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        -400
+      ],
+      "typeVersion": 1,
+      "id": "7ea1faec-e954-4ec0-81a4-309159710f09",
+      "name": "Sticky Note3",
+      "disabled": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Rag Apex User Assistant Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chunk Retrieval Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Rag Apex User Assistant Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Rag Apex User Assistant Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e16ac959-691e-4d11-917a-7abb2ea87fac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fa9d42fa7a5d797f8fc778818165e880d99d27b8b25e0848088eb4722014a03a"
+  },
+  "id": "qZq888aWMPkhEAKD",
+  "tags": []
+}

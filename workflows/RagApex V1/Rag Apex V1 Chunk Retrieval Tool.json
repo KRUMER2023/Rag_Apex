@@ -1,0 +1,249 @@
+{
+  "name": "Chunk Retrieval Tool",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_query"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "Retrieval Tool Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -80,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a7a37519-4eff-4d5f-bc40-3c89d65d0175",
+              "name": "chunk",
+              "value": "Machine Learning is a technique that allows computers to learn from data and make decisions without explicit programming. It works by identifying patterns in data and using them to make predictions. It is used in areas such as: Image Recognition, Speech Processing, Language Translation and Recommender Systems.\n\nNeed for Machine Learning\nMachine Learning is needed for problems where traditional programming is difficult to scale or requires too many manually defined rules. It can learn patterns from data, automate tasks and make useful predictions.\n\n1. Solving Complex Problems\nML can handle tasks that are difficult to solve with fixed rules by learning patterns from data.\n\nExamples:\n\nImage and speech recognition\nLanguage translation and medical diagnosis\n2. Handling Large Amounts of Data\nML can analyze large datasets to identify patterns, detect anomalies and generate predictions.\n\nExamples:\n\nFraud detection in financial transactions\nTraffic and demand prediction\n3. Automating Tasks\nML can automate repetitive tasks, reducing manual effort and improving efficiency.\n\nExamples:\n\nSpam email detection\nChatbots for customer support\nInvoice and document processing\n4. Personalizing User Experiences\nML analyzes user behavior and preferences to provide personalized recommendations and content.\n\nExamples:\n\nMusic apps recommending songs based on listening habits\nShopping apps suggesting products based on searches and purchases\nHow Machines Learn from Data\nMachine Learning uses data to learn patterns and build models that can make predictions or decisions on new data. The basic process involves the following steps:\n\nData: Machine Learning starts with data such as text, images, numbers or other information. The quality and relevance of the data are important for effective learning.\nAlgorithm: An ML algorithm is selected based on the task, such as classification, regression or clustering.\nTraining: The algorithm learns patterns from the training data and uses them to build a machine learning model.\nPrediction: The trained model applies the learned patterns to new data and produces predictions or results.\nEvaluation: The model is tested on unseen data to measure its performance and ability to generalize to real-world data.\nData is the foundation of machine learning because models learn patterns and make predictions from it. Good quality and diverse data help improve accuracy, performance and real-world results.\n\nApplications\nHealthcare: Disease diagnosis, outcome prediction and treatment support\nFinance: Fraud detection, credit risk assessment and trading analysis\nE-commerce: Product recommendations, demand forecasting and customer behavior analysis\nTransportation: Route optimization, autonomous driving and predictive maintenance\nMedia: Content recommendations, speech recognition and image recognition\nManufacturing: Defect detection, equipment monitoring and failure prediction.\n\nChallenges\nData Quality and Bias: Poor-quality or biased data can lead to inaccurate or unfair predictions, so data must be carefully collected and monitored.\nOverfitting and Generalization: A model may perform well on training data but poorly on new data, making it important to ensure that it generalizes well.\nPrivacy: ML systems may process sensitive or personal data, creating privacy and security risks.\nExplainability: Complex models can be difficult to understand, making it harder to explain their predictions and decisions.\nDeployment and Resources: ML models can require significant computational resources and ongoing monitoring and maintenance after deployment.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        192
+      ],
+      "id": "8e8fe29c-2065-4095-8fbc-72c4e889004a",
+      "name": "temp_chunk"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    content: {\n      parts: [\n        {\n          text: $json.user_query\n        }\n      ]\n    },\n    output_dimensionality: 768\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        544,
+        368
+      ],
+      "id": "af4abf66-4d86-455f-9c0e-4e07328b9786",
+      "name": "Create Embedding",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4GSqLM5Ay96LjctB",
+          "name": "RagApex-n8nFinal"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        368
+      ],
+      "id": "15163e67-e7ae-4cbc-bad7-daa9098e343e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "73358ec1-06c3-40c5-a0a1-87c009e3413a",
+              "name": "user_query",
+              "value": "={{ $json.user_query }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        368
+      ],
+      "id": "65ed37f7-efc8-4391-8f5e-74b0b1f47efb",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://emzdtotnvargknxbbesu.supabase.co/rest/v1/rpc/match_document_chunks",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    query_embedding: $json.embedding.values,\n    match_count: 5\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        752,
+        368
+      ],
+      "id": "b94ad29a-d777-4e57-9f7a-b64507d26b96",
+      "name": "HTTP Request",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Kzk0r6RvpxdKxTXU",
+          "name": "RagApex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "documents_chunks",
+        "include": "specifiedFields",
+        "fieldsToInclude": "content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        960,
+        368
+      ],
+      "id": "e2193735-5034-458f-8d7b-b00c20802ac2",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61f0c960-004a-413b-ba49-cf8a74e76e31",
+              "name": "retrieved_chunks",
+              "value": "={{ $json.documents_chunks.map(item => item.content) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1168,
+        368
+      ],
+      "id": "4cdd9ac3-06e1-4d13-bf63-248a5165088a",
+      "name": "Field Format"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Retrieval Tool Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        []
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Create Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Embedding": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Field Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ab93db33-33dc-4ad3-a23f-13ab6864e1fc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fa9d42fa7a5d797f8fc778818165e880d99d27b8b25e0848088eb4722014a03a"
+  },
+  "id": "MAjFbnBm8MFYZRIE",
+  "tags": []
+}

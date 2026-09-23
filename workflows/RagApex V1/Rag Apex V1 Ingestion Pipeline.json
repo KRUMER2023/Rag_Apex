@@ -1,0 +1,390 @@
+{
+  "name": "Rag Apex V1 ingestion Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "uploaded_file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "bc18e07b-357c-4d8a-a1e1-f33bfc6d7c20",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "tableId": "documents",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "filename",
+              "fieldValue": "={{ $('File Upload trigger node').item.json.uploaded_file[0].filename }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "=processing"
+            },
+            {
+              "fieldId": "created_at",
+              "fieldValue": "={{ $json.metadata['xmp:createdate']  }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "53c18da5-e8e4-437f-b012-379c32989aa7",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Kzk0r6RvpxdKxTXU",
+          "name": "RagApex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "28df4c4f-4a53-4206-acd3-0e89fe459a03",
+              "name": "document_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "1ba3299f-1706-4028-900d-2fe8b33013c7",
+              "name": "extracted_text",
+              "value": "={{ $('Extract from File').item.json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        656,
+        0
+      ],
+      "id": "b79b5553-12ee-483d-9637-f8a4369b3415",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "formTitle": "Upload Document Form",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "html",
+              "html": "<h1>Upload the document here</h1>\n<h3>(Only <b>.pdf</b> form)</h3>"
+            },
+            {
+              "fieldLabel": "uploaded_file",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9eb1dc23-f2c1-4072-a11f-1ec1e374933d",
+      "name": "File Upload trigger node",
+      "webhookId": "c5dd957b-c37e-4fa2-a1d5-a4279535bf99"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const text = $json.extracted_text;\n\nconst cleanedText = text\n  .replace(/\\r/g, \"\")\n  .replace(/[ \\t]+/g, \" \")\n  .replace(/\\n{3,}/g, \"\\n\\n\")\n  .trim();\n\nreturn {\n  json: {\n    document_id: $json.document_id,\n    extracted_text: cleanedText\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        0
+      ],
+      "id": "b1015ca1-7f9c-436c-ad6e-7c00cfcb459e",
+      "name": "Basic Text Cleaning"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.extracted_text;\n\nconst chunkSize = 1000;\nconst overlap = 150;\n\nconst chunks = [];\n\nlet start = 0;\nlet chunkIndex = 0;\n\nwhile (start < text.length) {\n  const chunk = text.slice(start, start + chunkSize);\n\n  chunks.push({\n    json: {\n      document_id: $json.document_id,\n      chunk_index: chunkIndex,\n      content: chunk\n    }\n  });\n\n  chunkIndex++;\n  start += chunkSize - overlap;\n}\n\nreturn chunks;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "ece2e411-1a67-42c7-9d42-ca5e7d4796e9",
+      "name": "Basic Chunking"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    content: {\n      parts: [\n        {\n          text: $json.content\n        }\n      ]\n    },\n    output_dimensionality: 768\n  }\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "153e1cd3-28c2-4632-afb3-b2fd5a930882",
+      "name": "Create Embedding",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4GSqLM5Ay96LjctB",
+          "name": "RagApex-n8nFinal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "42fb2079-92ad-495e-ac80-901dac4bc6cd",
+              "name": "document_id",
+              "value": "={{ $('Edit Fields').item.json.document_id }}",
+              "type": "string"
+            },
+            {
+              "id": "2771fe8f-5a1e-4ad1-b225-fcae248ca215",
+              "name": "chunk_index",
+              "value": "={{ $('Basic Chunking').item.json.chunk_index }}",
+              "type": "string"
+            },
+            {
+              "id": "9f64c114-ab35-499c-88eb-5ecc2b5cd14d",
+              "name": "content",
+              "value": "={{ $('Basic Chunking').item.json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "f707f616-2dae-40a9-8b92-f3872c437834",
+              "name": "embedding",
+              "value": "={{ $json.embedding.values }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1488,
+        0
+      ],
+      "id": "a054eae6-198b-4a44-a8d9-b928113ca300",
+      "name": "Prepare row content"
+    },
+    {
+      "parameters": {
+        "tableId": "documents",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "filename",
+              "fieldValue": "={{ $('Create a row').item.json.filename }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "completed"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        0
+      ],
+      "id": "649939f4-ed0d-45ed-9dab-57d5aa9e2d16",
+      "name": "Create a row1",
+      "executeOnce": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Kzk0r6RvpxdKxTXU",
+          "name": "RagApex"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "document_chunks",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "document_id",
+              "fieldValue": "={{ $json.document_id }}"
+            },
+            {
+              "fieldId": "chunk_index",
+              "fieldValue": "={{ $json.chunk_index }}"
+            },
+            {
+              "fieldId": "content",
+              "fieldValue": "={{ $json.content }}"
+            },
+            {
+              "fieldId": "embedding",
+              "fieldValue": "={{ $json.embedding }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        0
+      ],
+      "id": "c37cbaff-3d7f-4774-9935-1c570fd1cafa",
+      "name": "Insert document_chunks",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Kzk0r6RvpxdKxTXU",
+          "name": "RagApex"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic Text Cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File Upload trigger node": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic Text Cleaning": {
+      "main": [
+        [
+          {
+            "node": "Basic Chunking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic Chunking": {
+      "main": [
+        [
+          {
+            "node": "Create Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Embedding": {
+      "main": [
+        [
+          {
+            "node": "Prepare row content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare row content": {
+      "main": [
+        [
+          {
+            "node": "Insert document_chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert document_chunks": {
+      "main": [
+        [
+          {
+            "node": "Create a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "72becaf8-a8f0-4667-80a7-6dbed202ca1f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fa9d42fa7a5d797f8fc778818165e880d99d27b8b25e0848088eb4722014a03a"
+  },
+  "id": "RzcVEVuu7D3oyDrH",
+  "tags": []
+}
