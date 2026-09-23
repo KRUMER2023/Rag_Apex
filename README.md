@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚀 RAG Apex
+# RAG Apex
 ### Industrial-Grade Enterprise Retrieval-Augmented Generation Platform
 
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -318,8 +318,3 @@ Interactive API docs will be available at: `http://localhost:8000/docs`.
 - Packages top-K relevant chunks into a structured prompt.
 - Calls Google Gemini to generate a factual response with source citations.
 
----
-
-## 📄 License & Contribution
-
-Distributed under the MIT License. Contributions, issues, and feature requests are welcome!
