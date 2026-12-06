@@ -19,5 +19,6 @@ backup/
 
 # py venv
 backend/.venv/
+backend/__pycache__/
 
 .vscode/

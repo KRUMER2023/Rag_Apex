@@ -18,44 +18,29 @@
 export async function sendMessageToBackend(
   userMessage: string,
   sessionId: string,
-  files: File[] = []
+  files: File[] = [],
 ): Promise<string> {
+
+  console.log(files);
+  
+
   void sessionId; // remove this line once you use sessionId
 
-  // --- DEMO REPLY (delete everything below when n8n is connected) ---
-  await new Promise((resolve) => setTimeout(resolve, 900));
-  return buildDemoReply(userMessage, files);
-}
-
-function buildDemoReply(userMessage: string, files: File[]): string {
-  const text = userMessage.toLowerCase();
-  const parts: string[] = [];
-
-  if (files.length > 0) {
-    const names = files.map((f) => f.name).join(', ');
-    parts.push(
-      `I received ${files.length} file${files.length > 1 ? 's' : ''}: ${names}.\n` +
-        `In the real app these would be sent to your n8n workflow, split into chunks and stored in the vector database.`
-    );
+  const send_message = {
+    message : userMessage,
+    session_id : sessionId
+    // attachments : files
   }
 
-  if (/^(hi|hello|hey)\b/.test(text)) {
-    parts.push('Hello! I am a demo assistant. Ask me anything about your documents.');
-  } else if (text.includes('how') && text.includes('work')) {
-    parts.push(
-      'Here is how a RAG chat works:\n' +
-        '1. Your question is turned into an embedding.\n' +
-        '2. The most similar chunks are fetched from the vector store.\n' +
-        '3. The LLM writes an answer using those chunks.'
-    );
-  } else if (userMessage.trim()) {
-    parts.push(
-      `Demo answer for: "${userMessage.trim()}"\n\n` +
-        'This is a placeholder reply. Once your n8n webhook is connected, the answer ' +
-        'will come from your RAG workflow, based on your documents.\n\n' +
-        'Sources (demo): handbook.pdf - page 4, faq.docx - section 2'
-    );
-  }
+  const response = await fetch("http://localhost:8000/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(send_message),
+  });
 
-  return parts.join('\n\n');
+  const data = await response.json();
+
+  console.log(data.response);
+
+  return data.response;
 }
