@@ -5,7 +5,17 @@ docs/Whiteboard.md
 docs/my-docs/
 
 # Local Documemtation
-docs/Plan Board.canvas
+docs/
 
 # Environment variables
 .env
+
+# AI IDE Stuffs
+.agents/
+TODO.md
+
+# local backup folder
+backup/
+
+# py venv
+backend/.venv/
