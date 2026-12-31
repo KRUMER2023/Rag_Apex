@@ -1,0 +1,19 @@
+# PDF parsing and chunking
+unstructured[pdf]
+
+# Gemini (embeddings and answers)
+google-genai
+
+# Vector database
+qdrant-client
+
+# Document object
+langchain-core
+
+# Load the API key from .env
+python-dotenv
+
+# Lets the notebook use this environment
+ipykernel
+
+pywin32; sys_platform == "win32"
