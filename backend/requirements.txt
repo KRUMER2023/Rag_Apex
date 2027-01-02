@@ -1,4 +1,29 @@
-fastapi
-uvicorn
-pydantic
-ollama
+# Backend API & DB
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic-settings>=2.6.0
+sqlalchemy[asyncio]>=2.0.36
+asyncpg>=0.30.0
+alembic>=1.14.0
+python-multipart>=0.0.17
+
+# Vector database
+qdrant-client>=1.12.0
+
+# PDF parsing and chunking
+unstructured[pdf]
+
+# Gemini (embeddings and answers)
+google-genai
+
+# Document object
+langchain-core
+
+# Load the API key from .env
+python-dotenv
+
+# Lets the notebook use this environment
+ipykernel
+
+# Windows support
+pywin32; sys_platform == "win32"

@@ -1,25 +1,27 @@
-# Obsidian files and folders
-docs/.obsidian/
-docs/.smtcmp_json_db/
-docs/Whiteboard.md
-docs/my-docs/
-
-# Local Documemtation
-docs/
-
 # Environment variables
 .env
 
+# Local Docker volumes & document storage
+docker-setup/volumes/
+data/
+
 # AI IDE Stuffs
 .agents/
-TODO.md
 
 # local backup folder
 backup/
+test/
+docs/
 
-# py venv
+# py venv & cache
 backend/.venv/
 backend/__pycache__/
+**/__pycache__/
+*.py[cod]
 test/test_p/.venv/
+
+# frontend build
+frontend/node_modules/
+frontend/dist/
 
 .vscode/
